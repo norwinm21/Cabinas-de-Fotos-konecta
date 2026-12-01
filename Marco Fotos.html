@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#2800C8">
+  <title>Cabina Navideña Móvil | Bienvenida la Navidad Konecta 2026</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            konecta: {
+              DEFAULT: 'rgb(40, 0, 200)', // #2800C8
+              light: 'rgb(75, 35, 235)',
+              dark: 'rgb(22, 0, 115)',
+              deep: 'rgb(11, 0, 58)'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * {
+      font-family: 'Poppins', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(circle at 50% 8%, rgb(40, 0, 200) 0%, rgb(20, 0, 105) 48%, rgb(8, 0, 42) 100%);
+      min-height: 100dvh;
+      color: #f8fafc;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.55);
+      user-select: none;
+      pointer-events: none;
+      animation: fall linear infinite;
+      z-index: 1;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.8; }
+      100% { transform: translateY(105vh) rotate(360deg); opacity: 0.1; }
+    }
+    #flashOverlay {
+      transition: opacity 0.35s ease-out;
+    }
+    /* Evita el auto-zoom en iOS Safari y mejora legibilidad en Android */
+    input, select {
+      font-size: 16px !important;
+    }
+  </style>
+</head>
+<body class="relative flex flex-col justify-between items-center px-3 py-2.5 sm:p-5 text-slate-100">
+
+  <div id="snowContainer" aria-hidden="true"></div>
+
+  <!-- Encabezado Konecta R40 G0 B200 -->
+  <header class="w-full max-w-4xl text-center py-1 relative z-10 flex flex-col items-center">
+    <div class="flex items-center justify-center gap-2 px-1">
+      <span class="text-xl sm:text-3xl select-none">❄️</span>
+      <h1 class="font-extrabold text-lg sm:text-3xl text-white tracking-tight drop-shadow-[0_2px_14px_rgba(40,0,200,0.85)] leading-tight">
+        Bienvenida la Navidad <span class="text-cyan-300">Konecta 2026</span>
+      </h1>
+      <span class="text-xl sm:text-3xl select-none">🎄</span>
+    </div>
+    <p class="text-indigo-100 text-[11px] sm:text-sm font-medium mt-0.5">
+      Cabina Móvil iOS &amp; Android &bull; Toma tu foto y compártela al instante
+    </p>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="w-full max-w-4xl bg-konecta-deep/85 backdrop-blur-md border-2 border-konecta-light/60 rounded-3xl p-3.5 sm:p-6 shadow-[0_20px_50px_rgba(40,0,200,0.45)] relative z-10 my-1">
+    
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      
+      <!-- VISOR DE CÁMARA VERTICAL 9:16 -->
+      <div class="lg:col-span-6 flex flex-col items-center w-full">
+        <div class="relative w-full max-w-[310px] sm:max-w-[355px] aspect-[9/16] bg-konecta rounded-2xl overflow-hidden border-[3px] border-konecta shadow-[0_0_25px_rgba(40,0,200,0.75)] flex items-center justify-center">
+          
+          <!-- 1. CAPA INFERIOR (z-10): VIDEO DEL PERIFÉRICO DE CÁMARA -->
+          <video id="webcam" autoplay playsinline webkit-playsinline muted 
+                 style="top: 10%; left: 7.5%; width: 85%; height: 70%;"
+                 class="absolute object-cover transform -scale-x-100 z-10 bg-slate-950"></video>
+
+          <!-- 2. CAPA SUPERIOR (z-20): MARCO OFICIAL SUPERPUESTO CON VENTANA TRANSPARENTE -->
+          <canvas id="liveFrameCanvas" 
+                  class="absolute inset-0 w-full h-full object-fill pointer-events-none z-20 hidden"></canvas>
+
+          <!-- Botón táctil para alternar periféricos (Cámara Frontal / Trasera) -->
+          <button id="btnFlipCamera" type="button" title="Cambiar cámara frontal o trasera"
+                  class="absolute top-3 right-3 z-30 bg-konecta/95 active:scale-90 text-white border border-white/30 backdrop-blur-md px-3 py-2 rounded-full shadow-lg flex items-center gap-1.5 transition-all">
+            <i data-lucide="switch-camera" class="w-4 h-4 text-white"></i>
+            <span id="camModeLabel" class="text-[10px] font-bold uppercase tracking-wider">Frontal</span>
+          </button>
+
+          <!-- Overlay de Solicitud / Diagnóstico de Periféricos (iOS & Android) -->
+          <div id="cameraFallbackOverlay" class="absolute inset-0 bg-konecta-deep/95 z-30 flex flex-col items-center justify-center p-5 text-center hidden">
+            <div class="w-14 h-14 rounded-full bg-konecta/40 border border-cyan-300/40 flex items-center justify-center mb-3">
+              <i data-lucide="camera" class="w-7 h-7 text-cyan-300"></i>
+            </div>
+            <p id="cameraStatusText" class="text-xs text-white mb-4 leading-relaxed">
+              Toca el botón para habilitar el acceso a la cámara de tu dispositivo
+            </p>
+            <button id="btnManualCam" type="button" class="w-full py-3.5 px-4 bg-konecta border border-white/30 active:bg-konecta-light text-white font-extrabold rounded-xl text-sm shadow-lg">
+              Habilitar Cámara
+            </button>
+          </div>
+
+          <!-- Imagen final capturada (Foto en el fondo y marco con stickers opacos encima) -->
+          <img id="capturedImage" class="w-full h-full object-contain hidden z-30" alt="Postal Final Konecta 2026" />
+
+          <!-- Cuenta regresiva (3, 2, 1) -->
+          <div id="countdownBox" class="absolute inset-0 bg-konecta-deep/75 hidden flex items-center justify-center z-40">
+            <span id="countdownNumber" class="text-8xl font-black text-white drop-shadow-[0_0_25px_rgb(40,0,200)] animate-ping">3</span>
+          </div>
+
+          <!-- Flash visual -->
+          <div id="flashOverlay" class="absolute inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+        </div>
+
+        <!-- Botones Principales de Disparo -->
+        <div class="mt-3 flex gap-2.5 justify-center w-full max-w-[310px] sm:max-w-[355px]">
+          <button id="btnCapture" type="button" class="w-full flex items-center justify-center gap-2.5 px-5 py-4 bg-konecta active:bg-konecta-light active:scale-95 text-white font-extrabold rounded-2xl border border-white/25 shadow-[0_8px_25px_rgba(40,0,200,0.8)] transition-all text-base">
+            <i data-lucide="camera" class="w-6 h-6"></i>
+            <span>Tomar Foto (3s)</span>
+          </button>
+          
+          <button id="btnRetake" type="button" class="hidden w-full flex items-center justify-center gap-2 px-5 py-3.5 bg-konecta-dark active:bg-konecta text-white font-bold rounded-2xl border border-white/25 shadow transition-all active:scale-95 text-sm">
+            <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+            <span>Repetir Foto</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL DE DATOS Y ENVÍO -->
+      <div class="lg:col-span-6 flex flex-col gap-3 bg-konecta-dark/75 p-4 sm:p-5 rounded-2xl border border-konecta-light/40">
+        
+        <h2 class="text-base sm:text-lg font-bold text-white flex items-center justify-between border-b border-white/15 pb-2">
+          <span class="flex items-center gap-2">
+            <i data-lucide="gift" class="w-5 h-5 text-cyan-300"></i>
+            Datos del Colaborador
+          </span>
+          <span id="camLiveBadge" class="text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40 px-2.5 py-0.5 rounded-full">
+            Iniciando periféricos...
+          </span>
+        </h2>
+
+        <!-- Formulario -->
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-indigo-200 font-bold mb-1">Tu Nombre:</label>
+            <input type="text" id="participantName" autocomplete="name" placeholder="Ej: Marcela Gómez" 
+                   class="w-full bg-konecta-deep/95 border border-konecta-light/50 rounded-xl px-3.5 py-2.5 text-white placeholder-indigo-300/40 focus:outline-none focus:border-cyan-300">
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-indigo-200 font-bold mb-1">
+              Correo Electrónico:
+            </label>
+            <input type="email" id="participantEmail" autocomplete="email" inputmode="email" placeholder="colaborador@konecta-group.com" 
+                   class="w-full bg-konecta-deep/95 border border-konecta-light/50 rounded-xl px-3.5 py-2.5 text-white placeholder-indigo-300/40 focus:outline-none focus:border-cyan-300">
+          </div>
+
+          <!-- Encuadre y Filtro -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-indigo-200 font-bold mb-1">Encuadre:</label>
+              <select id="fitModeSelect" class="w-full bg-konecta-deep/95 border border-konecta-light/50 rounded-xl px-2.5 py-2.5 text-white focus:outline-none focus:border-cyan-300">
+                <option value="cover">Llenar marco</option>
+                <option value="contain">Foto completa</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-indigo-200 font-bold mb-1">Filtro:</label>
+              <select id="filterSelect" class="w-full bg-konecta-deep/95 border border-konecta-light/50 rounded-xl px-2.5 py-2.5 text-white focus:outline-none focus:border-cyan-300">
+                <option value="none">Natural</option>
+                <option value="festive">Festivo ✨</option>
+                <option value="warm">Cálido</option>
+                <option value="bw">Blanco y Negro</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Selector de Periféricos Detectados (Si el móvil tiene múltiples cámaras) -->
+          <div id="deviceSelectorBox" class="hidden bg-konecta-deep/85 p-2.5 rounded-xl border border-konecta-light/40">
+            <label class="block text-[10px] uppercase tracking-wider text-cyan-300 font-bold mb-1">Lente / Cámara Activa:</label>
+            <select id="cameraDeviceSelect" class="w-full bg-konecta-dark border border-konecta-light/50 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none"></select>
+          </div>
+
+          <!-- Estado del Marco Oficial -->
+          <div class="bg-konecta-deep/85 p-2.5 rounded-xl border border-konecta-light/40 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="frame" class="w-4 h-4 text-cyan-300 shrink-0"></i>
+              <span class="text-xs font-semibold text-white">Marco Oficial 2026</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="frameStatusBadge" class="text-[10px] text-emerald-300 font-bold bg-emerald-950/90 px-2 py-0.5 rounded border border-emerald-400/40">
+                Cargando...
+              </span>
+              <label class="text-[11px] text-cyan-300 underline font-semibold cursor-pointer px-1 py-0.5">
+                Cargar
+                <input type="file" id="customFrameInput" accept="image/png,image/jpeg" class="hidden">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCIONES TRAS CAPTURAR LA FOTO -->
+        <div id="postCaptureActions" class="hidden flex flex-col gap-2.5 pt-2 border-t border-white/15">
+          
+          <button id="btnSendAndSave" type="button" class="w-full py-3.5 px-4 bg-konecta active:bg-konecta-light active:scale-95 text-white font-extrabold rounded-xl border border-white/30 shadow-[0_6px_20px_rgba(40,0,200,0.75)] transition-all text-sm flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4 text-white"></i>
+            <span id="btnSendAndSaveText">Guardar en Drive y Enviar Correo</span>
+          </button>
+
+          <button id="btnShareOrSave" type="button" class="w-full py-3.5 px-4 bg-cyan-500 active:bg-cyan-400 text-konecta-deep font-extrabold rounded-xl shadow active:scale-95 transition-all text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Guardar en Galería / Carrete</span>
+          </button>
+
+          <button id="btnShareNative" type="button" class="w-full py-2.5 px-4 bg-indigo-600 active:bg-indigo-500 text-white font-bold rounded-xl border border-white/20 shadow active:scale-95 transition-all text-xs flex items-center justify-center gap-2">
+            <i data-lucide="share-2" class="w-4 h-4 text-cyan-300"></i>
+            <span>Compartir por WhatsApp / Apps</span>
+          </button>
+
+          <button id="btnOpenWebGmail" type="button" class="w-full py-2.5 px-4 bg-konecta-deep active:bg-konecta-dark text-white font-bold rounded-xl border border-white/25 shadow active:scale-95 transition-all text-xs flex items-center justify-center gap-2">
+            <i data-lucide="mail" class="w-4 h-4 text-cyan-300"></i>
+            <span>Abrir Redactar en Gmail</span>
+          </button>
+
+          <button id="btnNextGuest" type="button" class="w-full py-3 bg-emerald-600 active:bg-emerald-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all mt-0.5 flex items-center justify-center gap-1.5 shadow">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Siguiente Persona (+ Nuevo)
+          </button>
+        </div>
+
+        <!-- Notificaciones de estado -->
+        <div id="statusToast" class="hidden p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border"></div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="w-full max-w-4xl flex flex-wrap justify-between items-center text-[11px] text-indigo-200/80 gap-2 relative z-10 px-2 py-2">
+    <div>Konecta 2026 &copy; Cabina Móvil</div>
+    <div>
+      <button id="btnConfigMail" type="button" class="text-cyan-300 underline font-semibold flex items-center gap-1">
+        <i data-lucide="settings" class="w-3.5 h-3.5"></i> Configurar Script Drive/Gmail
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL DE CONFIGURACIÓN -->
+  <div id="modalConfig" class="fixed inset-0 bg-konecta-deep/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-konecta-dark border-2 border-konecta-light rounded-2xl max-w-lg w-full p-5 text-white relative shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-white/15 mb-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="hard-drive" class="w-5 h-5 text-cyan-300"></i> Conexión Google Drive y Gmail
+        </h3>
+        <button id="btnXCloseModal" type="button" class="text-indigo-200 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <p class="text-indigo-100 leading-relaxed">
+          Pega aquí la URL de tu <strong>Web App de Google Apps Script</strong> para guardar la foto en Drive y enviarla al correo.
+        </p>
+        <div>
+          <label class="block font-bold text-cyan-300 mb-1">URL del Script (/exec):</label>
+          <input type="url" id="cfgGoogleScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-konecta-deep border border-konecta-light/60 rounded-lg p-2.5 text-white font-mono text-xs focus:outline-none focus:border-cyan-300">
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2 pt-3 border-t border-white/15">
+        <button id="btnCloseModal" type="button" class="px-4 py-2 bg-konecta-deep border border-white/20 rounded-lg text-white font-semibold text-xs">Cerrar</button>
+        <button id="btnSaveConfig" type="button" class="px-5 py-2 bg-konecta border border-white/30 text-white rounded-lg font-bold text-xs flex items-center gap-1.5">
+          <i data-lucide="check" class="w-4 h-4"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas de renderizado (1080 x 1920 px) -->
+  <canvas id="photoCanvas" class="hidden" width="1080" height="1920"></canvas>
+
+  <script>
+    const video = document.getElementById('webcam');
+    const liveFrameCanvas = document.getElementById('liveFrameCanvas');
+    const capturedImage = document.getElementById('capturedImage');
+    const cameraFallbackOverlay = document.getElementById('cameraFallbackOverlay');
+    const cameraStatusText = document.getElementById('cameraStatusText');
+    const camLiveBadge = document.getElementById('camLiveBadge');
+    const btnManualCam = document.getElementById('btnManualCam');
+    const btnFlipCamera = document.getElementById('btnFlipCamera');
+    const camModeLabel = document.getElementById('camModeLabel');
+    const deviceSelectorBox = document.getElementById('deviceSelectorBox');
+    const cameraDeviceSelect = document.getElementById('cameraDeviceSelect');
+    const btnCapture = document.getElementById('btnCapture');
+    const btnRetake = document.getElementById('btnRetake');
+    const btnShareOrSave = document.getElementById('btnShareOrSave');
+    const btnShareNative = document.getElementById('btnShareNative');
+    const btnSendAndSave = document.getElementById('btnSendAndSave');
+    const btnSendAndSaveText = document.getElementById('btnSendAndSaveText');
+    const btnOpenWebGmail = document.getElementById('btnOpenWebGmail');
+    const btnNextGuest = document.getElementById('btnNextGuest');
+    const countdownBox = document.getElementById('countdownBox');
+    const countdownNumber = document.getElementById('countdownNumber');
+    const flashOverlay = document.getElementById('flashOverlay');
+    const postCaptureActions = document.getElementById('postCaptureActions');
+    const participantName = document.getElementById('participantName');
+    const participantEmail = document.getElementById('participantEmail');
+    const filterSelect = document.getElementById('filterSelect');
+    const fitModeSelect = document.getElementById('fitModeSelect');
+    const customFrameInput = document.getElementById('customFrameInput');
+    const frameStatusBadge = document.getElementById('frameStatusBadge');
+    const statusToast = document.getElementById('statusToast');
+
+    const canvas = document.getElementById('photoCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let stream = null;
+    let currentFacingMode = 'user'; // 'user' = Frontal | 'environment' = Trasera
+    let rawPhotoBlob = null;
+    let finalCardDataUrl = null;
+    let isCountingDown = false;
+    let officialFrameImg = new Image();
+    let processedFrameCanvas = document.createElement('canvas');
+    let isFrameProcessed = false;
+    let isFrameLoaded = false;
+
+    let appConfig = {
+      googleScriptUrl: ''
+    };
+    try {
+      appConfig.googleScriptUrl = localStorage.getItem('cfg_google_script_url') || '';
+    } catch (e) {}
+
+    // 1. GESTOR DE PERIFÉRICOS DE CÁMARA PARA iOS Y ANDROID
+    async function stopMediaTracks() {
+      if (stream) {
+        stream.getTracks().forEach(track => {
+          try {
+            track.stop();
+          } catch (e) {}
+        });
+        stream = null;
+      }
+      video.srcObject = null;
+    }
+
+    async function enumerateCameraDevices(activeDeviceId = null) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoInputs = devices.filter(d => d.kind === 'videoinput');
+        if (videoInputs.length > 1) {
+          cameraDeviceSelect.innerHTML = '';
+          videoInputs.forEach((dev, index) => {
+            const option = document.createElement('option');
+            option.value = dev.deviceId;
+            option.text = dev.label || `Cámara ${index + 1}`;
+            if (activeDeviceId && dev.deviceId === activeDeviceId) {
+              option.selected = true;
+            }
+            cameraDeviceSelect.appendChild(option);
+          });
+          deviceSelectorBox.classList.remove('hidden');
+        }
+      } catch (e) {}
+    }
+
+    async function initMobileCamera(options = { facingMode: currentFacingMode, deviceId: null }) {
+      await stopMediaTracks();
+
+      // Validar contexto seguro HTTPS requerido por iOS Safari y Android Chrome
+      const isSecureContext = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost';
+      if (!isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraFallbackOverlay.classList.remove('hidden');
+        camLiveBadge.innerText = "Requiere HTTPS";
+        camLiveBadge.className = "text-[10px] font-bold text-rose-300 bg-rose-950/90 border border-rose-500/40 px-2.5 py-0.5 rounded-full";
+        cameraStatusText.innerHTML = "<strong>Acceso bloqueado por el navegador móvil:</strong><br>En Android e iOS debes abrir esta aplicación desde un enlace seguro <b>https://</b> en Chrome o Safari (no como archivo descargado).";
+        return;
+      }
+
+      // Cascada de compatibilidad para chipsets de cámara iOS y Android
+      const constraintsQueue = options.deviceId
+        ? [{ video: { deviceId: { exact: options.deviceId } }, audio: false }]
+        : [
+            { video: { facingMode: { ideal: options.facingMode } }, audio: false },
+            { video: { facingMode: options.facingMode }, audio: false },
+            { video: true, audio: false }
+          ];
+
+      let lastError = null;
+
+      for (const constraints of constraintsQueue) {
+        try {
+          const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          if (mediaStream) {
+            stream = mediaStream;
+            if (options.facingMode) {
+              currentFacingMode = options.facingMode;
+            }
+
+            // Atributos obligatorios antes de reproducir en iOS Safari y Android WebView
+            video.setAttribute('playsinline', 'true');
+            video.setAttribute('webkit-playsinline', 'true');
+            video.setAttribute('muted', 'true');
+            video.playsInline = true;
+            video.muted = true;
+            video.srcObject = stream;
+
+            // Determinar si es frontal o trasera para aplicar espejo solo en frontal
+            const videoTrack = stream.getVideoTracks()[0];
+            const settings = videoTrack ? videoTrack.getSettings() : {};
+            const detectedFacing = settings.facingMode || currentFacingMode;
+
+            if (detectedFacing === 'environment') {
+              currentFacingMode = 'environment';
+              video.classList.remove('-scale-x-100');
+              camModeLabel.innerText = 'Trasera';
+            } else {
+              currentFacingMode = 'user';
+              video.classList.add('-scale-x-100');
+              camModeLabel.innerText = 'Frontal';
+            }
+
+            video.classList.remove('hidden');
+            cameraFallbackOverlay.classList.add('hidden');
+
+            // Esperar carga de metadatos en iOS antes de ejecutar play()
+            await new Promise((resolve) => {
+              if (video.readyState >= 2) {
+                resolve();
+              } else {
+                video.onloadedmetadata = () => resolve();
+              }
+            });
+
+            await video.play();
+
+            camLiveBadge.innerText = "Cámara Activa ✓";
+            camLiveBadge.className = "text-[10px] font-bold text-emerald-300 bg-emerald-950/90 border border-emerald-400/40 px-2.5 py-0.5 rounded-full";
+
+            await enumerateCameraDevices(settings.deviceId);
+            return;
+          }
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      // Manejo de errores específicos de permisos en móviles
+      cameraFallbackOverlay.classList.remove('hidden');
+      camLiveBadge.innerText = "Sin permiso";
+      camLiveBadge.className = "text-[10px] font-bold text-rose-300 bg-rose-950/90 border border-rose-500/40 px-2.5 py-0.5 rounded-full";
+
+      if (lastError && (lastError.name === 'NotAllowedError' || lastError.name === 'PermissionDeniedError')) {
+        cameraStatusText.innerHTML = "<strong>Permiso de cámara bloqueado:</strong><br>&bull; <b>Android:</b> Toca el candado/ajustes junto a la URL &gt; Permisos &gt; Activa Cámara.<br>&bull; <b>iOS:</b> Ajustes &gt; Safari &gt; Cámara &gt; Permitir.";
+      } else if (lastError && (lastError.name === 'NotReadableError' || lastError.name === 'TrackStartError')) {
+        cameraStatusText.innerHTML = "<strong>Periférico ocupado:</strong><br>Cierra otras aplicaciones que usen la cámara en segundo plano y toca Habilitar.";
+      } else {
+        cameraStatusText.innerHTML = "Toca el botón inferior para autorizar el uso de la cámara de tu celular.";
+      }
+    }
+
+    // Arrancar cámara al cargar
+    initMobileCamera({ facingMode: 'user' });
+
+    // Alternar cámara Frontal / Trasera
+    btnFlipCamera.addEventListener('click', async () => {
+      const nextFacing = currentFacingMode === 'user' ? 'environment' : 'user';
+      await initMobileCamera({ facingMode: nextFacing });
+    });
+
+    // Cambiar lente desde el selector de periféricos
+    cameraDeviceSelect.addEventListener('change', async (e) => {
+      const selectedId = e.target.value;
+      const selectedText = (e.target.options[e.target.selectedIndex].text || '').toLowerCase();
+      const guessedFacing = (selectedText.includes('back') || selectedText.includes('trasera') || selectedText.includes('environment')) ? 'environment' : 'user';
+      await initMobileCamera({ facingMode: guessedFacing, deviceId: selectedId });
+    });
+
+    btnManualCam.addEventListener('click', () => initMobileCamera({ facingMode: currentFacingMode }));
+
+    // 2. PROCESAMIENTO DEL MARCO OFICIAL (FOTO EN EL FONDO, MARCO CON STICKERS OPACOS ENCIMA)
+    function loadFrameSafely(sourceUrl, saveToCache = false) {
+      const img = new Image();
+      img.onload = () => {
+        officialFrameImg = img;
+        isFrameLoaded = true;
+
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        processedFrameCanvas.width = w;
+        processedFrameCanvas.height = h;
+        const pCtx = processedFrameCanvas.getContext('2d');
+        pCtx.drawImage(img, 0, 0, w, h);
+
+        try {
+          const imgData = pCtx.getImageData(0, 0, w, h);
+          const data = imgData.data;
+
+          const minX = Math.floor(w * 0.08);
+          const maxX = Math.ceil(w * 0.92);
+          const minY = Math.floor(h * 0.11);
+          const maxY = Math.ceil(h * 0.78);
+
+          for (let y = minY; y < maxY; y++) {
+            for (let x = minX; x < maxX; x++) {
+              const idx = (y * w + x) * 4;
+              const r = data[idx];
+              const g = data[idx + 1];
+              const b = data[idx + 2];
+              if (r < 22 && g < 22 && b < 22) {
+                data[idx + 3] = 0; // Transparente total solo en el recuadro negro
+              }
+            }
+          }
+          pCtx.putImageData(imgData, 0, 0);
+          isFrameProcessed = true;
+
+          liveFrameCanvas.width = w;
+          liveFrameCanvas.height = h;
+          liveFrameCanvas.getContext('2d').drawImage(processedFrameCanvas, 0, 0);
+          liveFrameCanvas.classList.remove('hidden');
+
+          if (saveToCache) {
+            try {
+              localStorage.setItem('konecta_mobile_frame_2026', processedFrameCanvas.toDataURL('image/png'));
+            } catch (storageErr) {}
+          }
+        } catch (securityErr) {
+          isFrameProcessed = false;
+          liveFrameCanvas.width = w;
+          liveFrameCanvas.height = h;
+          const lCtx = liveFrameCanvas.getContext('2d');
+          lCtx.drawImage(img, 0, 0, w, h);
+          lCtx.clearRect(w * 0.105, h * 0.175, w * 0.79, h * 0.565);
+          liveFrameCanvas.classList.remove('hidden');
+        }
+
+        frameStatusBadge.innerText = "Activo";
+        frameStatusBadge.className = "text-[10px] text-emerald-300 font-bold bg-emerald-950/90 px-2 py-0.5 rounded border border-emerald-400/40";
+        if (rawPhotoBlob) generateFinalCard();
+      };
+      img.onerror = () => {
+        isFrameLoaded = false;
+        isFrameProcessed = false;
+        liveFrameCanvas.classList.add('hidden');
+        frameStatusBadge.innerText = "Cargar marco";
+        frameStatusBadge.className = "text-[10px] text-amber-300 font-bold bg-amber-950/90 px-2 py-0.5 rounded border border-amber-400/40";
+      };
+      img.src = sourceUrl;
+    }
+
+    let cachedFrame = null;
+    try {
+      cachedFrame = localStorage.getItem('konecta_mobile_frame_2026');
+    } catch (e) {}
+
+    if (cachedFrame) {
+      loadFrameSafely(cachedFrame, false);
+    } else {
+      loadFrameSafely('Marco fotos navidad.jpg', true);
+    }
+
+    customFrameInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          loadFrameSafely(ev.target.result, true);
+          showNotification("¡Marco cargado y guardado en tu celular!", "success");
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    fitModeSelect.addEventListener('change', () => {
+      if (fitModeSelect.value === 'contain') {
+        video.classList.remove('object-cover');
+        video.classList.add('object-contain');
+      } else {
+        video.classList.remove('object-contain');
+        video.classList.add('object-cover');
+      }
+      if (rawPhotoBlob) generateFinalCard();
+    });
+
+    // Audio desbloqueable al primer toque en iOS y Android
+    let audioCtx = null;
+    function playBeep(freq, duration) {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function initSnow() {
+      const container = document.getElementById('snowContainer');
+      const symbols = ['❄', '❆', '•'];
+      for (let i = 0; i < 16; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+        flake.style.left = Math.random() * 100 + 'vw';
+        flake.style.animationDuration = Math.random() * 6 + 7 + 's';
+        flake.style.animationDelay = Math.random() * 5 + 's';
+        flake.style.fontSize = Math.random() * 12 + 10 + 'px';
+        container.appendChild(flake);
+      }
+    }
+    initSnow();
+
+    if (typeof lucide !== 'undefined') {
+      lucide.createIcons();
+    }
+
+    function showNotification(message, type = 'info') {
+      statusToast.className = "p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border";
+      if (type === 'success') {
+        statusToast.classList.add('bg-emerald-950/90', 'text-emerald-200', 'border-emerald-400/50');
+      } else if (type === 'error') {
+        statusToast.classList.add('bg-rose-950/90', 'text-rose-200', 'border-rose-400/50');
+      } else {
+        statusToast.classList.add('bg-konecta/90', 'text-white', 'border-white/30');
+      }
+      statusToast.innerHTML = `<span>${message}</span>`;
+      statusToast.classList.remove('hidden');
+
+      setTimeout(() => {
+        statusToast.classList.add('hidden');
+      }, 6500);
+    }
+
+    // 3. CAPTURA DE FOTO
+    btnCapture.addEventListener('click', () => {
+      if (!stream) {
+        initMobileCamera({ facingMode: currentFacingMode });
+        return;
+      }
+      if (isCountingDown) return;
+      isCountingDown = true;
+      btnCapture.disabled = true;
+
+      let count = 3;
+      countdownBox.classList.remove('hidden');
+      countdownNumber.innerText = count;
+      playBeep(600, 0.2);
+
+      const timer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          countdownNumber.innerText = count;
+          playBeep(600, 0.2);
+        } else {
+          clearInterval(timer);
+          countdownBox.classList.add('hidden');
+          takeSnapshot();
+          isCountingDown = false;
+          btnCapture.disabled = false;
+        }
+      }, 1000);
+    });
+
+    function takeSnapshot() {
+      playBeep(1200, 0.35);
+      flashOverlay.style.opacity = '1';
+      setTimeout(() => { flashOverlay.style.opacity = '0'; }, 300);
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = video.videoWidth || 1080;
+      tempCanvas.height = video.videoHeight || 1920;
+      const tCtx = tempCanvas.getContext('2d');
+
+      if (currentFacingMode === 'user') {
+        tCtx.translate(tempCanvas.width, 0);
+        tCtx.scale(-1, 1);
+      }
+      tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+      rawPhotoBlob = tempCanvas.toDataURL('image/jpeg', 0.94);
+      generateFinalCard();
+
+      video.classList.add('hidden');
+      liveFrameCanvas.classList.add('hidden');
+      btnFlipCamera.classList.add('hidden');
+      capturedImage.classList.remove('hidden');
+      btnCapture.classList.add('hidden');
+      btnRetake.classList.remove('hidden');
+      postCaptureActions.classList.remove('hidden');
+    }
+
+    btnRetake.addEventListener('click', () => {
+      capturedImage.classList.add('hidden');
+      video.classList.remove('hidden');
+      if (isFrameLoaded) liveFrameCanvas.classList.remove('hidden');
+      btnFlipCamera.classList.remove('hidden');
+      btnCapture.classList.remove('hidden');
+      btnRetake.classList.add('hidden');
+      postCaptureActions.classList.add('hidden');
+      rawPhotoBlob = null;
+    });
+
+    btnNextGuest.addEventListener('click', () => {
+      participantName.value = '';
+      participantEmail.value = '';
+      btnRetake.click();
+      showNotification("¡Listo para la siguiente foto!", "info");
+    });
+
+    // 4. COMPOSICIÓN FINAL: FOTO LLENANDO TODO EL ENCUADRE + MARCO CON STICKERS OPACOS ENCIMA
+    function generateFinalCard() {
+      if (!rawPhotoBlob) return;
+
+      const photoImg = new Image();
+      photoImg.onload = () => {
+        canvas.width = 1080;
+        canvas.height = 1920;
+
+        ctx.fillStyle = 'rgb(40, 0, 200)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const windowX = Math.round(canvas.width * 0.075);
+        const windowY = Math.round(canvas.height * 0.10);
+        const windowW = Math.round(canvas.width * 0.85);
+        const windowH = Math.round(canvas.height * 0.70);
+
+        ctx.save();
+        applyPhotoFilter(ctx, filterSelect.value);
+
+        if (fitModeSelect.value === 'contain') {
+          ctx.save();
+          ctx.filter = 'blur(22px) brightness(0.55)';
+          drawImageCover(ctx, photoImg, windowX, windowY, windowW, windowH);
+          ctx.restore();
+
+          drawImageContain(ctx, photoImg, windowX, windowY, windowW, windowH);
+        } else {
+          drawImageCover(ctx, photoImg, windowX, windowY, windowW, windowH);
+        }
+        ctx.restore();
+
+        if (isFrameLoaded) {
+          if (isFrameProcessed) {
+            ctx.drawImage(processedFrameCanvas, 0, 0, canvas.width, canvas.height);
+          } else {
+            ctx.drawImage(liveFrameCanvas, 0, 0, canvas.width, canvas.height);
+          }
+        }
+
+        const name = participantName.value.trim();
+        if (name) {
+          ctx.save();
+          ctx.font = '700 24px "Poppins", sans-serif';
+          const tagW = Math.min(720, ctx.measureText(name).width + 90);
+          ctx.fillStyle = 'rgba(40, 0, 200, 0.90)';
+          ctx.fillRect((canvas.width - tagW) / 2, windowY + windowH - 115, tagW, 46);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(`✨ ${name} ✨`, canvas.width / 2, windowY + windowH - 84);
+          ctx.restore();
+        }
+
+        finalCardDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        capturedImage.src = finalCardDataUrl;
+      };
+      photoImg.src = rawPhotoBlob;
+    }
+
+    function applyPhotoFilter(context, filterType) {
+      if (filterType === 'festive') {
+        context.filter = 'saturate(1.25) contrast(1.1) brightness(1.05)';
+      } else if (filterType === 'warm') {
+        context.filter = 'sepia(0.25) saturate(1.2) contrast(1.05)';
+      } else if (filterType === 'bw') {
+        context.filter = 'grayscale(1) contrast(1.25)';
+      } else {
+        context.filter = 'none';
+      }
+    }
+
+    function drawImageCover(context, img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const targetRatio = w / h;
+      let sX, sY, sW, sH;
+
+      if (imgRatio > targetRatio) {
+        sH = img.height;
+        sW = img.height * targetRatio;
+        sX = (img.width - sW) / 2;
+        sY = 0;
+      } else {
+        sW = img.width;
+        sH = img.width / targetRatio;
+        sX = 0;
+        sY = (img.height - sH) / 2;
+      }
+      context.drawImage(img, sX, sY, sW, sH, x, y, w, h);
+    }
+
+    function drawImageContain(context, img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const targetRatio = w / h;
+      let dX, dY, dW, dH;
+
+      if (imgRatio > targetRatio) {
+        dW = w;
+        dH = w / imgRatio;
+        dX = x;
+        dY = y + (h - dH) / 2;
+      } else {
+        dH = h;
+        dW = h * imgRatio;
+        dX = x + (w - dW) / 2;
+        dY = y;
+      }
+      context.drawImage(img, 0, 0, img.width, img.height, dX, dY, dW, dH);
+    }
+
+    participantName.addEventListener('input', () => { if (rawPhotoBlob) generateFinalCard(); });
+    filterSelect.addEventListener('change', () => { if (rawPhotoBlob) generateFinalCard(); });
+
+    // 5. GUARDAR EN GALERÍA (ANDROID) O CARRETE (iOS)
+    btnShareOrSave.addEventListener('click', async () => {
+      if (!finalCardDataUrl) return;
+      const safeName = (participantName.value.trim() || 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_');
+      const fileName = `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`;
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS && navigator.canShare) {
+        try {
+          const response = await fetch(finalCardDataUrl);
+          const blob = await response.blob();
+          const file = new File([blob], fileName, { type: 'image/jpeg' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'Bienvenida la Navidad Konecta 2026'
+            });
+            showNotification("Toca 'Guardar imagen' para enviarla a tu carrete de iPhone.", "success");
+            return;
+          }
+        } catch (err) {}
+      }
+
+      // Descarga binaria directa para Galería / Descargas de Android
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        showNotification("¡Foto guardada en Descargas / Galería de tu teléfono!", "success");
+      }, 'image/jpeg', 0.95);
+    });
+
+    // 6. COMPARTIR NATIVO POR WHATSAPP / APPS (iOS & ANDROID)
+    btnShareNative.addEventListener('click', async () => {
+      if (!finalCardDataUrl) return;
+      const safeName = (participantName.value.trim() || 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_');
+      const fileName = `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`;
+
+      try {
+        const response = await fetch(finalCardDataUrl);
+        const blob = await response.blob();
+        const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Bienvenida la Navidad Konecta 2026',
+            text: '¡Mira mi foto de Bienvenida la Navidad Konecta 2026!'
+          });
+          return;
+        }
+      } catch (err) {}
+
+      btnShareOrSave.click();
+    });
+
+    // 7. ENVIAR AUTOMÁTICO POR GOOGLE APPS SCRIPT
+    btnSendAndSave.addEventListener('click', async () => {
+      const email = participantEmail.value.trim();
+      if (!email) {
+        showNotification("Por favor ingresa el correo electrónico.", "error");
+        participantEmail.focus();
+        return;
+      }
+
+      if (!appConfig.googleScriptUrl) {
+        showNotification("Pega primero la URL de tu Google Script en 'Configurar Script' abajo.", "info");
+        modalConfig.classList.remove('hidden');
+        return;
+      }
+
+      btnSendAndSave.disabled = true;
+      btnSendAndSaveText.innerText = "Enviando...";
+
+      const payload = {
+        to_email: email,
+        to_name: participantName.value.trim() || 'Colaborador/a',
+        photo_card: finalCardDataUrl
+      };
+
+      try {
+        await fetch(appConfig.googleScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        showNotification(`🎄 ¡Foto guardada en Drive y enviada a ${email}!`, "success");
+        playBeep(900, 0.3);
+      } catch (error) {
+        showNotification("Error al conectar con Google Script.", "error");
+      } finally {
+        btnSendAndSave.disabled = false;
+        btnSendAndSaveText.innerText = "Guardar en Drive y Enviar Correo";
+      }
+    });
+
+    // 8. ABRIR GMAIL CON EL MENSAJE OFICIAL
+    btnOpenWebGmail.addEventListener('click', () => {
+      const email = participantEmail.value.trim();
+      const name = participantName.value.trim() || 'Colaborador/a';
+      
+      const subject = encodeURIComponent("Bienvenida la Navidad Konecta 2026");
+      const body = encodeURIComponent(
+        `¡Hola, ${name}!\n\n` +
+        `Los mejores recuerdos nacen en los momentos más simples: una buena conversación, una sonrisa espontánea y el gusto de trabajar contigo. Aquí tienes tu foto de Bienvenida la Navidad Konecta 2026, para que te lleves un pedacito de esta celebración que nos invita a compartir, disfrutar y vivir la magia de esta época.\n\n` +
+        `¡Felices fiestas!`
+      );
+
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${subject}&body=${body}`;
+      window.open(gmailUrl, '_blank');
+    });
+
+    // Modal de Configuración
+    const btnConfigMail = document.getElementById('btnConfigMail');
+    const modalConfig = document.getElementById('modalConfig');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const btnXCloseModal = document.getElementById('btnXCloseModal');
+    const btnSaveConfig = document.getElementById('btnSaveConfig');
+    const cfgGoogleScriptUrl = document.getElementById('cfgGoogleScriptUrl');
+
+    btnConfigMail.addEventListener('click', () => {
+      cfgGoogleScriptUrl.value = appConfig.googleScriptUrl;
+      modalConfig.classList.remove('hidden');
+    });
+
+    btnCloseModal.addEventListener('click', () => modalConfig.classList.add('hidden'));
+    btnXCloseModal.addEventListener('click', () => modalConfig.classList.add('hidden'));
+
+    btnSaveConfig.addEventListener('click', () => {
+      appConfig.googleScriptUrl = cfgGoogleScriptUrl.value.trim();
+      try {
+        localStorage.setItem('cfg_google_script_url', appConfig.googleScriptUrl);
+      } catch (e) {}
+      modalConfig.classList.add('hidden');
+      showNotification("URL de Google Script guardada.", "success");
+    });
+  </script>
+</body>
+</html>
