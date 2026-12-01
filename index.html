@@ -486,11 +486,13 @@
           🔄 <span id="camModeLabel">Frontal</span>
         </button>
 
-        <!-- Botón visible para solicitar permiso explícito al navegador -->
+        <!-- Botón táctil principal para encender cámara en móviles -->
         <div id="cameraFallbackOverlay" class="camera-fallback">
-          <div style="font-size: 40px;">📸</div>
-          <p id="cameraStatusText">Toca el botón inferior para solicitar el permiso y encender la cámara</p>
-          <button id="btnManualCam" type="button" class="btn btn-konecta">Permitir y Abrir Cámara</button>
+          <div style="font-size: 42px;">📸</div>
+          <p id="cameraStatusText">Toca el botón azul para habilitar la cámara de tu celular</p>
+          <button id="btnManualCam" type="button" class="btn btn-konecta" style="padding: 16px; font-size: 16px;">
+            Activar Cámara
+          </button>
         </div>
 
         <!-- Resultado final congelado (Capa 30) -->
@@ -516,7 +518,7 @@
     <div class="controls-column">
       <div class="panel-header">
         <span>🎁 Datos del Colaborador</span>
-        <span id="camLiveBadge" class="status-badge">Esperando permiso</span>
+        <span id="camLiveBadge" class="status-badge">Toca Activar Cámara</span>
       </div>
 
       <div class="form-group">
@@ -671,46 +673,47 @@
       appConfig.googleScriptUrl = localStorage.getItem('cfg_google_script_url') || '';
     } catch (e) {}
 
-    // 1. SOLICITUD DE PERMISO Y APERTURA DE CÁMARA (COMPATIBLE CON GESTOS EN MÓVILES)
-    async function requestAndOpenCamera(facing = currentFacingMode) {
+    // 1. MOTOR DE CÁMARA UNIVERSAL PARA GITHUB PAGES EN CELULARES (iOS Y ANDROID)
+    async function startMobileCamera(facing = currentFacingMode) {
+      // Detener cualquier flujo previo
       if (stream) {
-        stream.getTracks().forEach(track => {
-          try { track.stop(); } catch (e) {}
-        });
+        stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
         stream = null;
       }
+      video.srcObject = null;
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         cameraFallbackOverlay.classList.remove('hidden');
-        camLiveBadge.innerText = "Entorno bloqueado";
+        camLiveBadge.innerText = "Visor no compatible";
         camLiveBadge.className = "status-badge error";
-        cameraStatusText.innerHTML = "<strong>Navegador sin acceso a hardware:</strong><br>Si estás en celular, abre este enlace mediante <b>https://</b> directamente en <b>Chrome</b> (Android) o <b>Safari</b> (iPhone).";
+        cameraStatusText.innerHTML = "Si abriste el enlace dentro de WhatsApp, Instagram o Gmail, toca los <b>3 puntos (⋮)</b> arriba a la derecha y selecciona <b>Abrir en Chrome / Safari</b>.";
         return false;
       }
 
-      cameraStatusText.textContent = "Solicitando permiso de cámara...";
+      cameraStatusText.textContent = "Abriendo cámara...";
       btnManualCam.disabled = true;
 
-      // Solicitud simple primero para disparar el cuadro de permiso nativo sin rechazos de resolución
-      const constraintsToTry = [
+      // En móviles, pedir primero video genérico o facingMode simple evita rechazos de hardware
+      const attempts = [
         { video: { facingMode: facing }, audio: false },
         { video: true, audio: false }
       ];
 
-      let lastError = null;
+      let lastErr = null;
 
-      for (const constraints of constraintsToTry) {
+      for (const constraints of attempts) {
         try {
           const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
           if (mediaStream) {
             stream = mediaStream;
             currentFacingMode = facing;
 
-            video.setAttribute('playsinline', 'true');
-            video.setAttribute('webkit-playsinline', 'true');
-            video.setAttribute('muted', 'true');
-            video.playsInline = true;
+            // Configurar video antes de asignar stream (obligatorio en iOS Safari y Android)
             video.muted = true;
+            video.playsInline = true;
+            video.setAttribute('muted', '');
+            video.setAttribute('playsinline', '');
+            video.setAttribute('webkit-playsinline', '');
             video.srcObject = stream;
 
             if (facing === 'user') {
@@ -725,6 +728,7 @@
             cameraFallbackOverlay.classList.add('hidden');
             btnManualCam.disabled = false;
 
+            // Reproducir video
             await video.play();
 
             camLiveBadge.innerText = "Cámara Activa ✓";
@@ -732,41 +736,46 @@
             return true;
           }
         } catch (err) {
-          lastError = err;
+          lastErr = err;
         }
       }
 
       btnManualCam.disabled = false;
       cameraFallbackOverlay.classList.remove('hidden');
-      camLiveBadge.innerText = "Permiso requerido";
+      camLiveBadge.innerText = "Permiso bloqueado";
       camLiveBadge.className = "status-badge error";
 
-      if (lastError && (lastError.name === 'NotAllowedError' || lastError.name === 'PermissionDeniedError')) {
-        cameraStatusText.innerHTML = "<strong>Permiso denegado:</strong><br>Toca el icono de candado/ajustes junto a la barra de direcciones, activa <b>Cámara &gt; Permitir</b> y pulsa el botón inferior.";
-      } else if (lastError && (lastError.name === 'NotReadableError' || lastError.name === 'TrackStartError')) {
-        cameraStatusText.innerHTML = "<strong>Cámara ocupada:</strong><br>Cierra Teams, Zoom o la app de Cámara que esté usando el lente y pulsa el botón inferior.";
+      const errName = lastErr ? lastErr.name : '';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        cameraStatusText.innerHTML = "<strong>Permiso denegado:</strong><br>1. Toca el candado/ajustes junto a la URL arriba.<br>2. Entra a <b>Permisos</b> y activa <b>Cámara</b>.<br>3. Toca <b>Activar Cámara</b>.";
+      } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+        cameraStatusText.innerHTML = "<strong>Cámara ocupada:</strong><br>Otra app está usando la cámara. Ciérrala y toca <b>Activar Cámara</b>.";
       } else {
-        cameraStatusText.innerHTML = "Toca el botón inferior para autorizar y encender la cámara.";
+        cameraStatusText.innerHTML = "No se pudo iniciar automáticamente (" + (errName || 'Error') + "). Toca <b>Activar Cámara</b>.";
       }
       return false;
     }
 
-    // Disparo directo al tocar el botón de permiso (obligatorio en iOS Safari y Android)
+    // Gesto directo del usuario (funciona al 100% en iPhone y Android)
     btnManualCam.addEventListener('click', () => {
-      requestAndOpenCamera(currentFacingMode);
+      startMobileCamera(currentFacingMode);
     });
 
-    // Intento automático silencioso al cargar (funciona en Windows y permisos ya concedidos)
-    window.addEventListener('DOMContentLoaded', () => {
-      requestAndOpenCamera('user');
-    });
+    // Intento automático si el navegador ya tenía permiso guardado
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'camera' }).then((status) => {
+        if (status.state === 'granted') {
+          startMobileCamera('user');
+        }
+      }).catch(() => {});
+    }
 
-    // 2. PROCESAMIENTO DEL MARCO OFICIAL SIN ALTERAR STICKERS NI PROPORCIONES
-    function loadFrameSafely(sourceUrl, saveToCache = false) {
+    // 2. CARGA DEL MARCO OFICIAL DESDE GITHUB PAGES (ENCODED URL PARA ESPACIOS)
+    function loadFrameSafely(sourceUrl) {
       const img = new Image();
+      img.crossOrigin = "anonymous";
       img.onload = () => {
         isFrameLoaded = true;
-
         const w = img.naturalWidth || img.width;
         const h = img.naturalHeight || img.height;
         processedFrameCanvas.width = w;
@@ -786,11 +795,8 @@
           for (let y = minY; y < maxY; y++) {
             for (let x = minX; x < maxX; x++) {
               const idx = (y * w + x) * 4;
-              const r = data[idx];
-              const g = data[idx + 1];
-              const b = data[idx + 2];
-              if (r < 22 && g < 22 && b < 22) {
-                data[idx + 3] = 0;
+              if (data[idx] < 22 && data[idx + 1] < 22 && data[idx + 2] < 22) {
+                data[idx + 3] = 0; // Transparente el centro negro
               }
             }
           }
@@ -801,13 +807,7 @@
           liveFrameCanvas.height = h;
           liveFrameCanvas.getContext('2d').drawImage(processedFrameCanvas, 0, 0);
           liveFrameCanvas.classList.remove('hidden');
-
-          if (saveToCache) {
-            try {
-              localStorage.setItem('konecta_saved_frame_2026', processedFrameCanvas.toDataURL('image/png'));
-            } catch (e) {}
-          }
-        } catch (securityErr) {
+        } catch (err) {
           isFrameProcessed = false;
           liveFrameCanvas.width = w;
           liveFrameCanvas.height = h;
@@ -831,23 +831,15 @@
       img.src = sourceUrl;
     }
 
-    let cachedFrame = null;
-    try {
-      cachedFrame = localStorage.getItem('konecta_saved_frame_2026');
-    } catch (e) {}
-
-    if (cachedFrame) {
-      loadFrameSafely(cachedFrame, false);
-    } else {
-      loadFrameSafely('Marco fotos navidad.jpg', true);
-    }
+    // Ruta relativa con espacios codificados para servidores Linux (GitHub Pages)
+    loadFrameSafely('Marco%20fotos%20navidad.jpg');
 
     customFrameInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
         const reader = new FileReader();
         reader.onload = (ev) => {
-          loadFrameSafely(ev.target.result, true);
+          loadFrameSafely(ev.target.result);
           showNotification("¡Marco cargado correctamente!", "success");
         };
         reader.readAsDataURL(file);
@@ -856,7 +848,7 @@
 
     btnFlipCamera.addEventListener('click', async () => {
       const nextFacing = currentFacingMode === 'user' ? 'environment' : 'user';
-      await requestAndOpenCamera(nextFacing);
+      await startMobileCamera(nextFacing);
     });
 
     fitModeSelect.addEventListener('change', () => {
@@ -864,6 +856,7 @@
       if (rawPhotoBlob) generateFinalCard();
     });
 
+    // Audio
     let audioCtx = null;
     function playBeep(freq, duration) {
       try {
@@ -912,10 +905,10 @@
       }, 6500);
     }
 
-    // 3. CAPTURA DE FOTO (Si la cámara aún no estaba abierta, pide permiso primero)
+    // 3. CAPTURA DE FOTO
     btnCapture.addEventListener('click', async () => {
       if (!stream) {
-        const opened = await requestAndOpenCamera(currentFacingMode);
+        const opened = await startMobileCamera(currentFacingMode);
         if (!opened) return;
       }
       if (isCountingDown) return;
@@ -1100,6 +1093,7 @@
     participantName.addEventListener('input', () => { if (rawPhotoBlob) generateFinalCard(); });
     filterSelect.addEventListener('change', () => { if (rawPhotoBlob) generateFinalCard(); });
 
+    // Descargar / Guardar en Galería
     btnShareOrSave.addEventListener('click', async () => {
       if (!finalCardDataUrl) return;
       const safeName = (participantName.value.trim() || 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_');
@@ -1136,6 +1130,7 @@
       }, 'image/jpeg', 0.95);
     });
 
+    // Compartir nativo
     btnShareNative.addEventListener('click', async () => {
       if (!finalCardDataUrl) return;
       const safeName = (participantName.value.trim() || 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_');
@@ -1159,6 +1154,7 @@
       btnShareOrSave.click();
     });
 
+    // Enviar a Google Apps Script
     btnSendAndSave.addEventListener('click', async () => {
       const email = participantEmail.value.trim();
       if (!email) {
@@ -1200,6 +1196,7 @@
       }
     });
 
+    // Redactar en Gmail
     btnOpenWebGmail.addEventListener('click', () => {
       const email = participantEmail.value.trim();
       const name = participantName.value.trim() || 'Colaborador/a';
@@ -1215,6 +1212,7 @@
       window.open(gmailUrl, '_blank');
     });
 
+    // Modal de Configuración
     const btnConfigMail = document.getElementById('btnConfigMail');
     const modalConfig = document.getElementById('modalConfig');
     const btnCloseModal = document.getElementById('btnCloseModal');
