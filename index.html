@@ -565,8 +565,9 @@
 
       <!-- Acciones después de tomar la foto -->
       <div id="postCaptureActions" class="actions-stack hidden">
-        <button id="btnSendAndSave" type="button" class="btn btn-konecta">
-          <span id="btnSendAndSaveText">📤 Guardar en Drive y Enviar Correo</span>
+        <!-- Botón principal: Envía Foto + Texto predeterminado directo a la app de Gmail -->
+        <button id="btnOpenWebGmail" type="button" class="btn btn-konecta">
+          ✉️ Enviar Foto y Texto por Gmail
         </button>
 
         <button id="btnShareOrSave" type="button" class="btn btn-cyan">
@@ -577,8 +578,8 @@
           📲 Compartir por WhatsApp / Apps
         </button>
 
-        <button id="btnOpenWebGmail" type="button" class="btn btn-dark">
-          ✉️ Abrir Redactar en Gmail
+        <button id="btnSendAndSave" type="button" class="btn btn-dark">
+          <span id="btnSendAndSaveText">📤 Guardar en Drive (Apps Script)</span>
         </button>
 
         <button id="btnNextGuest" type="button" class="btn btn-emerald">
@@ -608,7 +609,7 @@
         <button id="btnXCloseModal" type="button" style="background:none; border:none; color:#fff; font-size:18px; cursor:pointer;">✕</button>
       </div>
       <p style="font-size: 12px; color: #e0e7ff; line-height: 1.5;">
-        Pega aquí la URL de tu <strong>Web App de Google Apps Script</strong> para guardar la foto en Drive y enviarla al correo automáticamente:
+        Pega aquí la URL de tu <strong>Web App de Google Apps Script</strong> si deseas guardar copias automáticas en Google Drive:
       </p>
       <div class="form-group">
         <label class="form-label" for="cfgGoogleScriptUrl">URL del Script (/exec):</label>
@@ -675,7 +676,6 @@
 
     // 1. MOTOR DE CÁMARA UNIVERSAL PARA GITHUB PAGES EN CELULARES (iOS Y ANDROID)
     async function startMobileCamera(facing = currentFacingMode) {
-      // Detener cualquier flujo previo
       if (stream) {
         stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
         stream = null;
@@ -693,7 +693,6 @@
       cameraStatusText.textContent = "Abriendo cámara...";
       btnManualCam.disabled = true;
 
-      // En móviles, pedir primero video genérico o facingMode simple evita rechazos de hardware
       const attempts = [
         { video: { facingMode: facing }, audio: false },
         { video: true, audio: false }
@@ -708,7 +707,6 @@
             stream = mediaStream;
             currentFacingMode = facing;
 
-            // Configurar video antes de asignar stream (obligatorio en iOS Safari y Android)
             video.muted = true;
             video.playsInline = true;
             video.setAttribute('muted', '');
@@ -728,7 +726,6 @@
             cameraFallbackOverlay.classList.add('hidden');
             btnManualCam.disabled = false;
 
-            // Reproducir video
             await video.play();
 
             camLiveBadge.innerText = "Cámara Activa ✓";
@@ -756,12 +753,10 @@
       return false;
     }
 
-    // Gesto directo del usuario (funciona al 100% en iPhone y Android)
     btnManualCam.addEventListener('click', () => {
       startMobileCamera(currentFacingMode);
     });
 
-    // Intento automático si el navegador ya tenía permiso guardado
     if (navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'camera' }).then((status) => {
         if (status.state === 'granted') {
@@ -770,7 +765,7 @@
       }).catch(() => {});
     }
 
-    // 2. CARGA DEL MARCO OFICIAL DESDE GITHUB PAGES (ENCODED URL PARA ESPACIOS)
+    // 2. CARGA DEL MARCO OFICIAL DESDE GITHUB PAGES
     function loadFrameSafely(sourceUrl) {
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -796,7 +791,7 @@
             for (let x = minX; x < maxX; x++) {
               const idx = (y * w + x) * 4;
               if (data[idx] < 22 && data[idx + 1] < 22 && data[idx + 2] < 22) {
-                data[idx + 3] = 0; // Transparente el centro negro
+                data[idx + 3] = 0;
               }
             }
           }
@@ -831,7 +826,6 @@
       img.src = sourceUrl;
     }
 
-    // Ruta relativa con espacios codificados para servidores Linux (GitHub Pages)
     loadFrameSafely('Marco%20fotos%20navidad.jpg');
 
     customFrameInput.addEventListener('change', (e) => {
@@ -856,7 +850,6 @@
       if (rawPhotoBlob) generateFinalCard();
     });
 
-    // Audio
     let audioCtx = null;
     function playBeep(freq, duration) {
       try {
@@ -1030,111 +1023,28 @@
           ctx.fillRect((canvas.width - tagW) / 2, windowY + windowH - 115, tagW, 46);
           ctx.fillStyle = '#ffffff';
           ctx.textAlign = 'center';
-          ctx.fillText(`✨ ${name} ✨`, canvas.width / 2, windowY + windowH - 84);
-          ctx.restore();
-        }
+          ctx.fillText(`✨ ${name} ✨`, canvas.width / 2, windowY + windowH - 84); ctx.restore(); }  finalCardDataUrl = canvas.toDataURL('image/jpeg', 0.94); capturedImage.src = finalCardDataUrl; }; photoImg.src = rawPhotoBlob; }  function applyPhotoFilter(context, filterType) { if (filterType === 'festive') { context.filter = 'saturate(1.25) contrast(1.1) brightness(1.05)'; } else if (filterType === 'warm') { context.filter = 'sepia(0.25) saturate(1.2) contrast(1.05)'; } else if (filterType === 'bw') { context.filter = 'grayscale(1) contrast(1.25)'; } else { context.filter = 'none'; } }  function drawImageCover(context, img, x, y, w, h) { const imgRatio = img.width / img.height; const targetRatio = w / h; let sX, sY, sW, sH;  if (imgRatio > targetRatio) { sH = img.height; sW = img.height * targetRatio; sX = (img.width - sW) / 2; sY = 0; } else { sW = img.width; sH = img.width / targetRatio; sX = 0; sY = (img.height - sH) / 2; } context.drawImage(img, sX, sY, sW, sH, x, y, w, h); }  function drawImageContain(context, img, x, y, w, h) { const imgRatio = img.width / img.height; const targetRatio = w / h; let dX, dY, dW, dH;  if (imgRatio > targetRatio) { dW = w; dH = w / imgRatio; dX = x; dY = y + (h - dH) / 2; } else { dH = h; dW = h * imgRatio; dX = x + (w - dW) / 2; dY = y; } context.drawImage(img, 0, 0, img.width, img.height, dX, dY, dW, dH); }  participantName.addEventListener('input', () => { if (rawPhotoBlob) generateFinalCard(); }); filterSelect.addEventListener('change', () => { if (rawPhotoBlob) generateFinalCard(); });  // 5. ENVIAR FOTO ADJUNTA + TEXTO PREDETERMINADO DIRECTO A LA APP DE GMAIL (MÓVIL Y PC) btnOpenWebGmail.addEventListener('click', async () => { const email = participantEmail.value.trim(); const name = participantName.value.trim() \vert{}\vert{} 'Colaborador/a'; const safeName = name.replace(/[^a-zA-Z0-9]/g, '_'); const subjectText = "Bienvenida la Navidad Konecta 2026"; const bodyText = `¡Hola, ${name}!\n\n` +
+        `Los mejores recuerdos nacen en los momentos más simples: una buena conversación, una sonrisa espontánea y el gusto de trabajar contigo. Aquí tienes tu foto de Bienvenida la Navidad Konecta 2026, para que te lleves un pedacito de esta celebración que nos invita a compartir, disfrutar y vivir la magia de esta época.\n\n` +
+        `¡Felices fiestas!`;
 
-        finalCardDataUrl = canvas.toDataURL('image/jpeg', 0.94);
-        capturedImage.src = finalCardDataUrl;
-      };
-      photoImg.src = rawPhotoBlob;
-    }
+      // En celulares (Android e iOS): abre el menú nativo enviando el archivo JPG + texto juntos a la app Gmail
+      if (finalCardDataUrl && navigator.canShare) {
+        try {
+          const response = await fetch(finalCardDataUrl);
+          const blob = await response.blob();
+          const file = new File([blob], `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`, { type: 'image/jpeg' });
 
-    function applyPhotoFilter(context, filterType) {
-      if (filterType === 'festive') {
-        context.filter = 'saturate(1.25) contrast(1.1) brightness(1.05)';
-      } else if (filterType === 'warm') {
-        context.filter = 'sepia(0.25) saturate(1.2) contrast(1.05)';
-      } else if (filterType === 'bw') {
-        context.filter = 'grayscale(1) contrast(1.25)';
-      } else {
-        context.filter = 'none';
-      }
-    }
-
-    function drawImageCover(context, img, x, y, w, h) {
-      const imgRatio = img.width / img.height;
-      const targetRatio = w / h;
-      let sX, sY, sW, sH;
-
-      if (imgRatio > targetRatio) {
-        sH = img.height;
-        sW = img.height * targetRatio;
-        sX = (img.width - sW) / 2;
-        sY = 0;
-      } else {
-        sW = img.width;
-        sH = img.width / targetRatio;
-        sX = 0;
-        sY = (img.height - sH) / 2;
-      }
-      context.drawImage(img, sX, sY, sW, sH, x, y, w, h);
-    }
-
-    function drawImageContain(context, img, x, y, w, h) {
-      const imgRatio = img.width / img.height;
-      const targetRatio = w / h;
-      let dX, dY, dW, dH;
-
-      if (imgRatio > targetRatio) {
-        dW = w;
-        dH = w / imgRatio;
-        dX = x;
-        dY = y + (h - dH) / 2;
-      } else {
-        dH = h;
-        dW = h * imgRatio;
-        dX = x + (w - dW) / 2;
-        dY = y;
-      }
-      context.drawImage(img, 0, 0, img.width, img.height, dX, dY, dW, dH);
-    }
-
-    participantName.addEventListener('input', () => { if (rawPhotoBlob) generateFinalCard(); });
-    filterSelect.addEventListener('change', () => { if (rawPhotoBlob) generateFinalCard(); });
+          if (navigator.canShare({ files: [file] })) {
+            const shareText = email
+              ? `Para: ${email}\nAsunto:${subjectText}\n\n${bodyText}` : `${subjectText}\n\n${bodyText}`;  await navigator.share({ files: [file], title: subjectText, text: shareText }); showNotification("¡Selecciona el icono de Gmail para redactar con la foto ya adjunta!", "success"); return; } } catch (err) { if (err && err.name === 'AbortError') return; } }  // Respaldo para PC Windows: abre Gmail Web con destinatario, asunto y cuerpo listos const gmailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(bodyText)}`;
+      window.open(gmailWebUrl, '_blank');
+    });
 
     // Descargar / Guardar en Galería
     btnShareOrSave.addEventListener('click', async () => {
       if (!finalCardDataUrl) return;
       const safeName = (participantName.value.trim() || 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_');
-      const fileName = `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`;
-
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-      if (isIOS && navigator.canShare) {
-        try {
-          const response = await fetch(finalCardDataUrl);
-          const blob = await response.blob();
-          const file = new File([blob], fileName, { type: 'image/jpeg' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: 'Bienvenida la Navidad Konecta 2026'
-            });
-            showNotification("Toca 'Guardar imagen' para enviarla a tu carrete.", "success");
-            return;
-          }
-        } catch (err) {}
-      }
-
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        showNotification("¡Foto descargada en tu dispositivo!", "success");
-      }, 'image/jpeg', 0.95);
-    });
-
-    // Compartir nativo
-    btnShareNative.addEventListener('click', async () => {
-      if (!finalCardDataUrl) return;
-      const safeName = (participantName.value.trim() || 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_');
-      const fileName = `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`;
+      const fileName = `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`;  const isIOS = /iPad\vert{}iPhone\vert{}iPod/.test(navigator.userAgent) && !window.MSStream; if (isIOS && navigator.canShare) { try { const response = await fetch(finalCardDataUrl); const blob = await response.blob(); const file = new File([blob], fileName, { type: 'image/jpeg' }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Bienvenida la Navidad Konecta 2026' }); showNotification("Toca 'Guardar imagen' para enviarla a tu carrete.", "success"); return; } } catch (err) {} }  canvas.toBlob((blob) => { if (!blob) return; const blobUrl = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = blobUrl; link.download = fileName; document.body.appendChild(link); link.click(); document.body.removeChild(link); setTimeout(() => URL.revokeObjectURL(blobUrl), 5000); showNotification("¡Foto descargada en tu dispositivo!", "success"); }, 'image/jpeg', 0.95); });  // Compartir nativo general btnShareNative.addEventListener('click', async () => { if (!finalCardDataUrl) return; const safeName = (participantName.value.trim() \vert{}\vert{} 'Colaborador').replace(/[^a-zA-Z0-9]/g, '_'); const fileName = `Bienvenida_Navidad_Konecta_2026_${safeName}.jpg`;
 
       try {
         const response = await fetch(finalCardDataUrl);
@@ -1154,7 +1064,7 @@
       btnShareOrSave.click();
     });
 
-    // Enviar a Google Apps Script
+    // Enviar a Google Apps Script (Opcional)
     btnSendAndSave.addEventListener('click', async () => {
       const email = participantEmail.value.trim();
       if (!email) {
@@ -1186,56 +1096,4 @@
           body: JSON.stringify(payload)
         });
 
-        showNotification(`🎄 ¡Foto guardada en Drive y enviada a ${email}!`, "success");
-        playBeep(900, 0.3);
-      } catch (error) {
-        showNotification("Error al conectar con Google Script.", "error");
-      } finally {
-        btnSendAndSave.disabled = false;
-        btnSendAndSaveText.innerText = "📤 Guardar en Drive y Enviar Correo";
-      }
-    });
-
-    // Redactar en Gmail
-    btnOpenWebGmail.addEventListener('click', () => {
-      const email = participantEmail.value.trim();
-      const name = participantName.value.trim() || 'Colaborador/a';
-      
-      const subject = encodeURIComponent("Bienvenida la Navidad Konecta 2026");
-      const body = encodeURIComponent(
-        `¡Hola, ${name}!\n\n` +
-        `Los mejores recuerdos nacen en los momentos más simples: una buena conversación, una sonrisa espontánea y el gusto de trabajar contigo. Aquí tienes tu foto de Bienvenida la Navidad Konecta 2026, para que te lleves un pedacito de esta celebración que nos invita a compartir, disfrutar y vivir la magia de esta época.\n\n` +
-        `¡Felices fiestas!`
-      );
-
-      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${subject}&body=${body}`;
-      window.open(gmailUrl, '_blank');
-    });
-
-    // Modal de Configuración
-    const btnConfigMail = document.getElementById('btnConfigMail');
-    const modalConfig = document.getElementById('modalConfig');
-    const btnCloseModal = document.getElementById('btnCloseModal');
-    const btnXCloseModal = document.getElementById('btnXCloseModal');
-    const btnSaveConfig = document.getElementById('btnSaveConfig');
-    const cfgGoogleScriptUrl = document.getElementById('cfgGoogleScriptUrl');
-
-    btnConfigMail.addEventListener('click', () => {
-      cfgGoogleScriptUrl.value = appConfig.googleScriptUrl;
-      modalConfig.classList.remove('hidden');
-    });
-
-    btnCloseModal.addEventListener('click', () => modalConfig.classList.add('hidden'));
-    btnXCloseModal.addEventListener('click', () => modalConfig.classList.add('hidden'));
-
-    btnSaveConfig.addEventListener('click', () => {
-      appConfig.googleScriptUrl = cfgGoogleScriptUrl.value.trim();
-      try {
-        localStorage.setItem('cfg_google_script_url', appConfig.googleScriptUrl);
-      } catch (e) {}
-      modalConfig.classList.add('hidden');
-      showNotification("URL de Google Script guardada.", "success");
-    });
-  </script>
-</body>
-</html>
+        showNotification(`🎄 ¡Foto guard
